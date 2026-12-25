@@ -23,9 +23,7 @@ A fast download manager for macOS, with a browser extension that finds the video
 1. Download the `.dmg` from [Releases](https://github.com/Farhanhameeth/DownStream/releases/latest), open it, and drag Downstream onto Applications.
 2. Open Downstream. This release isn't notarized by Apple, so macOS blocks it the first time. Go to **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**.
 3. Follow the setup window to add the browser extension.
-4. For video streams, install the helper tools with [Homebrew](https://brew.sh): `brew install ffmpeg yt-dlp`
-
-Downloads work without the helper tools; ffmpeg joins streams, and yt-dlp covers sites that use their own video format.
+That's all. ffmpeg is built in, and the first time it opens, Downstream downloads [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [Deno](https://deno.com) from their official GitHub releases (about 100 MB). They cover sites that use their own video format, and yt-dlp is kept up to date automatically. Ordinary downloads work straight away.
 
 ## Limits
 
@@ -37,11 +35,11 @@ Download only what you own or have permission to save, and follow the terms of t
 
 ## Privacy
 
-There is no account, analytics or server. The app listens on `127.0.0.1:41537` and answers only its own extension. Cookies for a video's host are sent to the app so that signed-in downloads work. They go back only to that host, stay in memory, and are never saved. Private windows never share cookies.
+There is no account, analytics or server. The only thing the app fetches for itself is the video support described above, checked against its published checksums. The app listens on `127.0.0.1:41537` and answers only its own extension. Cookies for a video's host are sent to the app so that signed-in downloads work. They go back only to that host, stay in memory, and are never saved. Private windows never share cookies.
 
 ## Build it yourself
 
-You need Xcode. The full tests also need Node, ffmpeg and Chrome.
+You need Xcode. The full tests also need Node, Chrome and `brew install ffmpeg`.
 
 ```bash
 scripts/build.sh                # dist/Downstream.app
@@ -62,4 +60,4 @@ To release, update `VERSION` and `CHANGELOG.md`, then push a matching tag such a
 
 ## Licence
 
-[MIT](LICENSE) © Farhan Hameeth. ffmpeg and yt-dlp are separate projects with their own licences, and aren't included.
+[MIT](LICENSE) © Farhan Hameeth. The app includes [FFmpeg](https://ffmpeg.org), built from unmodified source by `scripts/ffmpeg.sh` under the LGPL 2.1; the source is attached to each release. yt-dlp and Deno are separate projects with their own licences.

@@ -22,6 +22,8 @@ printf '#EXTM3U\n#EXTINF:4,\na.ts\n' > "$W/live.m3u8"
 echo '<p>hi' > "$W/page.html"
 node scripts/test-server.mjs "$W" "$PORT" & SRV=$!
 sleep 1
+# Test with the ffmpeg that ships in the app; the system one only makes and checks test videos.
+scripts/ffmpeg.sh; export DOWNSTREAM_FFMPEG="$PWD/vendor/ffmpeg"
 export DOWNSTREAM_YTDLP="$PWD/scripts/fake-yt-dlp"
 export DOWNSTREAM_TEST_SERVER="http://127.0.0.1:$PORT"
 swift build --build-tests 2>&1 | grep -E "error:" || true

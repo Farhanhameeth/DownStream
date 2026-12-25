@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION=$(cat VERSION)
 ARCHS=(--arch arm64 --arch x86_64)
+scripts/ffmpeg.sh
 swift build -c release --product Downstream "${ARCHS[@]}"
 BIN=$(swift build -c release --product Downstream "${ARCHS[@]}" --show-bin-path)
 APP=dist/Downstream.app
@@ -17,6 +18,8 @@ mkdir -p extension/icons && cp "$ICONS"/extension/*.png extension/icons/
 rm -rf "$ICONS"
 cp "$BIN/Downstream" "$APP/Contents/MacOS/"
 strip -x "$APP/Contents/MacOS/Downstream"
+cp vendor/ffmpeg "$APP/Contents/MacOS/"
+cp vendor/ffmpeg-LICENSE.txt "$APP/Contents/Resources/"
 cp -R extension "$APP/Contents/Resources/extension"
 cat > "$APP/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
@@ -38,8 +41,8 @@ cat > "$APP/Contents/Info.plist" <<P
 </dict></plist>
 P
 if [ -n "${SIGN_IDENTITY:-}" ]; then
-  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+  for f in "$APP/Contents/MacOS/ffmpeg" "$APP"; do codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$f"; done
 else
-  codesign --force --sign - "$APP"   # runs on this Mac; downloads will need "Open Anyway"
+  for f in "$APP/Contents/MacOS/ffmpeg" "$APP"; do codesign --force --sign - "$f"; done   # runs on this Mac; downloads will need "Open Anyway"
 fi
 echo "Built $APP $VERSION ($(lipo -archs "$APP/Contents/MacOS/Downstream"))"

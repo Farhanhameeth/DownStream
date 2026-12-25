@@ -14,5 +14,5 @@ jobs:
       - run: swift test
       - run: scripts/build.sh
       - run: scripts/dmg.sh
-      - run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.sha256 --title "Downstream $(cat VERSION)" --notes-file CHANGELOG.md
+      - run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.sha256 vendor/ffmpeg-*.tar.xz --title "Downstream $(cat VERSION)" --notes-file CHANGELOG.md
         env: { GH_TOKEN: "${{ github.token }}" }

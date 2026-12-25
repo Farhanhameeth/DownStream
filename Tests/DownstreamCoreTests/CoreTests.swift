@@ -85,6 +85,13 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(PageVideo.explain("ERROR: [x] This video is DRM protected").contains("DRM"))
     }
 
+    func testChecksumLookup() {
+        let h = String(repeating: "ab", count: 32)
+        XCTAssertEqual(Release.checksum(in: "\(String(repeating: "cd", count: 32))  yt-dlp_macos\n\(h)  yt-dlp_macos.zip", for: "yt-dlp_macos.zip"), h)
+        XCTAssertEqual(Release.checksum(in: "\(h) *deno.zip", for: "deno.zip"), h)
+        XCTAssertNil(Release.checksum(in: "nothex  yt-dlp_macos.zip", for: "yt-dlp_macos.zip"))
+    }
+
     func testCookiesAreNeverSaved() throws {
         var i = DownloadItem(url: base, kind: .hls, filename: "x", nameIsProvisional: false, folder: base)
         i.cookies = "secret-value"

@@ -2,11 +2,12 @@ import Foundation
 
 enum FFmpeg {
     static var path: String? {
+        if let p = ProcessInfo.processInfo.environment["DOWNSTREAM_FFMPEG"] { return p }   // used by the tests
         let bundled = Bundle.main.url(forAuxiliaryExecutable: "ffmpeg")?.path
         return ([bundled].compactMap { $0 } + ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg"])
             .first { FileManager.default.isExecutableFile(atPath: $0) }
     }
-    static let missing = "This video needs ffmpeg to be put together. Install it with \"brew install ffmpeg\", then press Resume."
+    static let missing = "This copy of Downstream is missing ffmpeg. Download the app again."
 }
 
 /// Base for jobs built on Swift concurrency. Events stop the moment `stop()` returns.

@@ -123,3 +123,39 @@ final class EndToEndTests: XCTestCase {
         return "\(v) \(a) \(Int((Double(d) ?? 0).rounded()))"
     }
 }
+
+/// Uses the real internet: installs the real tools, then downloads a Creative Commons film from YouTube.
+/// Run with DOWNSTREAM_LIVE=1 swift test --filter LiveTests
+@MainActor
+final class LiveTests: XCTestCase {
+    func testFreshInstallAndYouTube() async throws {
+        guard ProcessInfo.processInfo.environment["DOWNSTREAM_LIVE"] != nil else { throw XCTSkip("set DOWNSTREAM_LIVE=1") }
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("live-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: home); Tool.managed = [:]; Tool.searchesSystem = true }
+        try FileManager.default.createDirectory(at: home.appendingPathComponent("files"), withIntermediateDirectories: true)
+        Tool.searchesSystem = false   // a Mac with no Homebrew
+        let tools = ToolInstaller(supportFolder: home), start = Date()
+        XCTAssertNil(Tool.find("yt-dlp"))
+        await tools.prepare()
+        XCTAssertEqual(tools.state, .ready)
+        print("installed in", Int(Date().timeIntervalSince(start)), "s:", Tool.managed.values.map(\.lastPathComponent).sorted())
+        Tool.managed = [:]
+        let relaunched = ToolInstaller(supportFolder: home), again = Date()
+        relaunched.removeOldVersions()
+        await relaunched.prepare()
+        XCTAssertEqual(relaunched.state, .ready); XCTAssertLessThan(Date().timeIntervalSince(again), 1, "nothing to download twice")
+        let film = URL(string: "https://www.youtube.com/watch?v=aqz-KE-bpKQ")!   // Big Buck Bunny, CC BY, Blender Foundation
+        let m = DownloadManager(stateFolder: home.appendingPathComponent("state"), defaultDownloads: home.appendingPathComponent("files"))
+        let info = try await m.inspect(AddRequest(url: film))
+        print("choices", info.variants.map(\.label))
+        for quality in ["360", "audio"] {
+            var r = AddRequest(url: film); r.variantID = quality; r.kind = .page
+            let id = try m.add(r), end = Date() + 90
+            while let i = m.items.first(where: { $0.id == id }), ![.finished, .failed].contains(i.state), Date() < end { try await Task.sleep(nanoseconds: 200_000_000) }
+            let item = try XCTUnwrap(m.items.first { $0.id == id })
+            print("youtube", quality, item.state, item.filename, item.received, item.error ?? "")
+            XCTAssertEqual(item.state, .finished)
+            if let p = item.finalPath, let keep = ProcessInfo.processInfo.environment["DOWNSTREAM_LIVE_KEEP"] { try FileManager.default.copyItem(atPath: p, toPath: keep + "/live-\(quality)." + (p as NSString).pathExtension) }
+        }
+    }
+}

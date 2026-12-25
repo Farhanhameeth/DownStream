@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- Nothing extra to install: ffmpeg is built in, and yt-dlp is set up and updated automatically
+
 ## 1.0.0
 
 First release.

@@ -11,6 +11,7 @@ struct DownstreamApp: App {
             ContentView()
                 .environmentObject(delegate.manager)
                 .environmentObject(delegate.status)
+                .environmentObject(delegate.tools)
                 .frame(minWidth: 760, minHeight: 420)
         }
         .defaultSize(width: 980, height: 600)
@@ -43,6 +44,7 @@ final class AppStatus: ObservableObject {
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     let manager: DownloadManager
     let status = AppStatus()
+    let tools: ToolInstaller
     private var server: LocalServer?
     private let supportFolder: URL
 
@@ -58,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             manager = DownloadManager(stateFolder: supportFolder,
                                       defaultDownloads: fm.urls(for: .downloadsDirectory, in: .userDomainMask)[0])
         }
+        tools = ToolInstaller(supportFolder: supportFolder)
         super.init()
     }
 
@@ -69,6 +72,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         self.server = server
 
         installExtension()
+        tools.removeOldVersions()
+        if ProcessInfo.processInfo.environment["DOWNSTREAM_YTDLP"] == nil { Task { await tools.prepare() } }
 
         let center = UNUserNotificationCenter.current()
         center.delegate = self

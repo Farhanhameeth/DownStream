@@ -31,6 +31,7 @@ enum Filter: Hashable {
 struct ContentView: View {
     @EnvironmentObject var manager: DownloadManager
     @EnvironmentObject var status: AppStatus
+    @EnvironmentObject var tools: ToolInstaller
     @State private var filter: Filter? = .all
     @State private var selection = Set<UUID>()
     @State private var search = ""
@@ -53,6 +54,7 @@ struct ContentView: View {
                     Label(error, systemImage: "exclamationmark.triangle.fill").font(.callout)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(.yellow.opacity(0.2))
                 }
+                if case .failed = tools.state { ToolStatus().padding(10).background(.yellow.opacity(0.15)) }
                 if visible.isEmpty { empty } else { list }
             }
             .navigationTitle((filter ?? .all).title)
@@ -71,7 +73,7 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $status.showingAdd) { AddView().environmentObject(manager) }
-        .sheet(isPresented: $status.showingSetup) { SetupView().environmentObject(status) }
+        .sheet(isPresented: $status.showingSetup) { SetupView().environmentObject(status).environmentObject(tools) }
     }
 
     private var subtitle: String {

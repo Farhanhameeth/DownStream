@@ -57,17 +57,7 @@ struct SetupView: View {
                 Text("3. Drag the **extension** folder from Finder onto that page.")
             }
             Divider()
-            VStack(alignment: .leading, spacing: 8) {
-                tool("ffmpeg", "for streaming video")
-                tool("yt-dlp", "for sites with their own video format")
-                if !missing.isEmpty {
-                    HStack {
-                        Text("Install with Homebrew:").foregroundStyle(.secondary)
-                        Text("brew install \(missing.joined(separator: " "))").font(.body.monospaced()).textSelection(.enabled)
-                        Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString("brew install \(missing.joined(separator: " "))", forType: .string) }
-                    }
-                }
-            }
+            ToolStatus()
             HStack {
                 Button("Copy Address") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString("chrome://extensions", forType: .string) }
                 Button("Show Extension Folder") { if let folder { NSWorkspace.shared.activateFileViewerSelecting([folder]) } }.disabled(folder == nil)
@@ -76,19 +66,27 @@ struct SetupView: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true).padding(22).frame(width: 520)
-        .onAppear(perform: check)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in check() }
     }
+}
 
-    @State private var missing: [String] = []
-    private func check() { missing = ["ffmpeg", "yt-dlp"].filter { !HelperTools.isInstalled($0) } }
-
-    private func tool(_ name: String, _ purpose: String) -> some View {
-        let found = !missing.contains(name)
-        return Label {
-            Text("**\(name)** \(purpose)\(found ? "" : ", not installed")")
-        } icon: {
-            Image(systemName: found ? "checkmark.circle.fill" : "circle.dashed").foregroundStyle(found ? .green : .secondary)
+/// Shows how the automatic setup of video support is going.
+struct ToolStatus: View {
+    @EnvironmentObject var tools: ToolInstaller
+    var body: some View {
+        switch tools.state {
+        case .checking: Label("Checking video support", systemImage: "circle.dashed").foregroundStyle(.secondary)
+        case .ready: Label { Text("Video support is ready") } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+        case .installing(let part):
+            VStack(alignment: .leading, spacing: 4) {
+                ProgressView(value: part) { Text("Setting up video support") }
+                Text("A one-time download of about 100 MB. You can close this window.").font(.caption).foregroundStyle(.secondary)
+            }
+        case .failed(let message):
+            HStack {
+                Label { Text(message) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                Spacer()
+                Button("Try Again") { Task { await tools.prepare() } }
+            }
         }
     }
 }

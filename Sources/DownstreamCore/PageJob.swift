@@ -2,9 +2,20 @@ import Foundation
 
 /// Runs a command-line tool, handing over its output line by line.
 enum Tool {
+    private static let lock = NSLock()
+    private static var folders: [String: URL] = [:]
+    /// Off in tests that need to behave like a Mac without Homebrew.
+    static var searchesSystem = true
+    /// Tools the app installed for itself: name to folder.
+    static var managed: [String: URL] {
+        get { lock.withLock { folders } }
+        set { lock.withLock { folders = newValue } }
+    }
+
     static func find(_ name: String) -> String? {
         if name == "yt-dlp", let p = ProcessInfo.processInfo.environment["DOWNSTREAM_YTDLP"] { return p }   // used by the tests
-        return ["/opt/homebrew/bin/", "/usr/local/bin/", "/opt/local/bin/"].map { $0 + name }.first { FileManager.default.isExecutableFile(atPath: $0) }
+        let own = managed[name].map { [$0.appendingPathComponent(name).path] } ?? []
+        return (own + (!searchesSystem ? [] : ["/opt/homebrew/bin/", "/usr/local/bin/", "/opt/local/bin/"]).map { $0 + name }).first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
     /// `launch` starts the process, so that callers can hold on to it or refuse.
@@ -16,7 +27,7 @@ enum Tool {
         p.executableURL = URL(fileURLWithPath: path)
         p.arguments = arguments
         // Apps opened from Finder get a bare PATH, which would hide the tools yt-dlp relies on.
-        p.environment = ProcessInfo.processInfo.environment.merging(["PATH": "/opt/homebrew/bin:/usr/local/bin:/opt/local/bin:/usr/bin:/bin", "PYTHONUNBUFFERED": "1"]) { $1 }
+        p.environment = ProcessInfo.processInfo.environment.merging(["PATH": managed.values.map { $0.path + ":" }.joined() + (searchesSystem ? "/opt/homebrew/bin:/usr/local/bin:/opt/local/bin:" : "") + "/usr/bin:/bin", "PYTHONUNBUFFERED": "1"]) { $1 }
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = out
         p.standardError = try FileHandle(forWritingTo: log)
@@ -40,13 +51,9 @@ enum Tool {
     }
 }
 
-public enum HelperTools {
-    public static func isInstalled(_ name: String) -> Bool { name == "ffmpeg" ? FFmpeg.path != nil : Tool.find(name) != nil }
-}
-
 /// Sites such as YouTube that never expose a plain file or playlist are handled by yt-dlp, which knows each site's format.
 enum PageVideo {
-    static let missing = "This site needs yt-dlp. Install it with \"brew install yt-dlp\", then try again."
+    static let missing = "Downstream is still setting up support for this site. Try again in a minute."
     static let common = ["--ignore-config", "--no-playlist", "--no-warnings"]
 
     static func isKnownSite(_ url: URL) -> Bool {
@@ -92,7 +99,7 @@ enum PageVideo {
     }
 
     static func selection(_ variant: String?) -> [String] {
-        if variant == "audio" { return ["-f", "ba/b", "-x", "--audio-format", "m4a"] }
+        if variant == "audio" { return ["-f", "ba[ext=m4a]/ba/b", "-x", "--audio-format", "m4a"] }
         let resolution = variant.flatMap { Int($0) }.map { "res:\($0)" } ?? "res"
         // At equal quality, prefer the codecs every Mac app can play.
         return ["-f", "bv*+ba/b", "-S", "\(resolution),vcodec:h264,acodec:aac", "--merge-output-format", "mp4/mkv"]
@@ -104,7 +111,7 @@ enum PageVideo {
         if lower.contains("drm") { return "This video is copy-protected (DRM), so it can't be downloaded." }
         if lower.contains("unsupported url") || lower.contains("no video") { return "No downloadable video was found on that page." }
         if line.isEmpty { return "The site took too long to answer. Try again." }
-        return String(line.prefix(200)) + " If this keeps happening, run \"brew upgrade yt-dlp\"; sites change often."
+        return String(line.prefix(200)) + " Sites change often; Downstream updates its video support every few days."
     }
 }
 
