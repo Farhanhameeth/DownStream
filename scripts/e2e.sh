@@ -32,4 +32,8 @@ pids=()
 for t in testFiles testPauseRelaunchResume testStreams testPages; do swift test --skip-build --filter "EndToEndTests/$t" > "$W/$t.log" 2>&1 & pids+=($!); done
 status=0; for p in "${pids[@]}"; do wait "$p" || status=1; done
 grep -hE "error:|passed \(|failed \(|took" "$W"/*.log || cat "$W"/*.log
+if [ $status != 0 ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+  grep -hE "error:|Fatal|crash" "$W"/*.log | sed -E 's/.*error: /::error::/' | cut -c1-900 | head -10
+  tail -n 3 "$W"/*.log
+fi
 exit $status
