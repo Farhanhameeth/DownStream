@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Downstream</title>
+<style>
+  :root { color-scheme: light dark; --muted: #5a666b; --hover: #e3f1f4; --line: #0002; }
+  @media (prefers-color-scheme: dark) { :root { --muted: #9fb0b5; --hover: #ffffff14; --line: #fff2; } }
+  body { margin: 0; width: 320px; font: 13px/1.4 -apple-system, system-ui, sans-serif; }
+  h1 { font-size: 14px; margin: 0; padding: 12px 14px 8px; }
+  #list { max-height: 340px; overflow: auto; padding: 0 6px 8px; }
+  button { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 8px; border-radius: 6px; cursor: pointer; }
+  button:hover:not(:disabled), button:focus-visible { background: var(--hover); }
+  button:disabled { cursor: default; }
+  b { font-weight: 600; }
+  span, .note { color: var(--muted); }
+  button span { display: block; font-size: 12px; overflow-wrap: anywhere; }
+  .note { padding: 4px 8px 8px; margin: 0; }
+  label { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); cursor: pointer; }
+</style>
+<h1>Videos on this page</h1>
+<div id="list" aria-live="polite"><p class="note">Looking for videos…</p></div>
+<label><input type="checkbox" id="takeOver"> Use Downstream for all browser downloads</label>
+<script src="popup.js"></script>
+</html>

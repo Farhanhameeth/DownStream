@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Downstream",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1j9uiZ8QOrydf3tUeawmoIyzSDdwKWlVzfWG7aikLPypmyWeUqSibx8GJ3Pg1i9T7xrftZbjggY2KrRE46ty3Zxug34M0DqAgn+9NsB900LaVCHqfuBiZZaFxg3Ft8mFifjJbxUzSx6eOF8ODC07nfrHwtevE5rJSQX928q88WetFAmc84mzpKUQs55NpUw3CSmYx7sSSGTa3mxaxnPLeeu5zUbVnzAkDEQX/0O51gFXP/aAhhn7jRt1KXFTMgnuIAmA+Bt9pw9OoEmJizZIOlmbRLz54PvpGaHbYbkHDCzXMkHhZfF2n14X2NWJjbSBpZd5zifPKtrQYpiNpn3SvQIDAQAB",
+  "description": "Finds videos on the page and downloads them with the Downstream app for Mac.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Downstream"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "webRequest",
+    "storage",
+    "contextMenus",
+    "cookies",
+    "downloads"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+#!/usr/bin/python3
+# Stand-in for yt-dlp in the tests: same output format, no network.
+import json, os, sys, time
+a = sys.argv; url = a[-1]
+assert a[-2] == "--" and "--ignore-config" in a
+if "drm" in url: sys.exit("ERROR: [x] This video is DRM protected")
+if "-J" in a:
+    print(json.dumps({"formats": [{"vcodec": "none", "acodec": "mp4a"}] + [{"vcodec": "avc1", "height": h, "width": h * 16 // 9} for h in (720, 1080)]})); sys.exit()
+out = os.path.join(a[a.index("-P") + 1], "A clip | with pipe.mp4")
+print("DSI|3000|A clip | with pipe", flush=True)
+for part in (2000, 1000):
+    for i in range(1, 5):
+        print(f"DSP|downloading|{part * i // 4}|{part}", flush=True); time.sleep(0.3 if "slow" in url else 0.02)
+    print(f"DSP|finished|{part}|{part}", flush=True)
+open(out, "wb").write(b"x" * 3000)
+print("DSF|" + out, flush=True)
