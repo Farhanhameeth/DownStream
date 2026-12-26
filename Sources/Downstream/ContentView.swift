@@ -48,6 +48,12 @@ struct ContentView: View {
                 Section("Type") { ForEach(DownstreamCore.Category.allCases) { row(.category($0)) } }
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
+            .safeAreaInset(edge: .bottom) {
+                Link(destination: supportPage) { Label("Support Downstream", systemImage: "heart") }
+                    .font(.callout).foregroundStyle(.secondary).buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.vertical, 12)
+                    .help("See how to support this free app")
+            }
         } detail: {
             VStack(spacing: 0) {
                 if let error = status.serverError {

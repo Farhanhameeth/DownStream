@@ -58,6 +58,10 @@ node scripts/browser-test.mjs   # the extension in a throwaway Chrome profile
 
 To release, update `VERSION` and `CHANGELOG.md`, then push a matching tag such as `v1.0.0`.
 
+## Support
+
+Downstream is free. If it's useful to you, there are [a few ways to help](https://farhanhameeth.tech/support/).
+
 ## Licence
 
 [MIT](LICENSE) © Farhan Hameeth. The app includes [FFmpeg](https://ffmpeg.org), built from unmodified source by `scripts/ffmpeg.sh` under the LGPL 2.1; the source is attached to each release. yt-dlp and Deno are separate projects with their own licences.

@@ -28,10 +28,17 @@ public final class DownloadManager: ObservableObject {
     }
     @Published public var preferences: Preferences { didSet { save(); pump() } }
 
-    private var jobs: [UUID: (token: UUID, job: Job)] = [:]
+    /// Whether anyone can see the window. Progress is published far less often when nobody can.
+    public var displaying = true { didSet { if displaying && !oldValue { flush() } } }
+
+    private var jobs: [UUID: (token: UUID, job: Job)] = [:] { didSet { keepAwake(!jobs.isEmpty) } }
+    private var activity: NSObjectProtocol?
+    /// Latest progress of each job, waiting to be published.
+    private var pending: [UUID: JobSnapshot] = [:]
+    private var lastFlush = Date.distantPast
     private var samples: [UUID: [(time: Date, bytes: Int64)]] = [:]
     private let store: URL
-    private var saveScheduled = false
+    private var saveDue: Date?
 
     private struct Saved: Codable { var items: [DownloadItem]; var preferences: Preferences }
 
@@ -109,22 +116,51 @@ public final class DownloadManager: ObservableObject {
 
     // MARK: Running
 
+    public var isKeepingAwake: Bool { activity != nil }
+
+    /// Holds off idle sleep while something is downloading. The display can still turn off.
+    private func keepAwake(_ on: Bool) {
+        if on, activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Downloading files")
+        } else if !on, let a = activity {
+            ProcessInfo.processInfo.endActivity(a)
+            activity = nil
+        }
+    }
+
+    /// Publishes all waiting progress in one go, so the window redraws once however many downloads are running.
+    private func flush() {
+        guard !pending.isEmpty else { return }
+        lastFlush = Date()
+        var newItems = items, newSpeeds = speeds
+        for (id, s) in pending {
+            guard let i = newItems.firstIndex(where: { $0.id == id }) else { continue }
+            Self.apply(s, to: &newItems[i])
+            if let first = samples[id]?.first, let last = samples[id]?.last, last.time.timeIntervalSince(first.time) > 0.3 {
+                newSpeeds[id] = max(0, Double(last.bytes - first.bytes) / last.time.timeIntervalSince(first.time))
+            }
+        }
+        pending = [:]
+        items = newItems
+        speeds = newSpeeds
+    }
+
     private func index(_ id: UUID) -> Int? { items.firstIndex { $0.id == id } }
 
     private func halt(_ id: UUID) {
         guard let running = jobs.removeValue(forKey: id) else { return }
         let snapshot = running.job.stop()
-        speeds[id] = nil; samples[id] = nil
-        if let i = index(id) { apply(snapshot, to: i) }
+        speeds[id] = nil; samples[id] = nil; pending[id] = nil
+        if let i = index(id) { Self.apply(snapshot, to: &items[i]) }
     }
 
-    private func apply(_ s: JobSnapshot, to i: Int) {
-        items[i].received = s.received
-        items[i].total = s.total
-        items[i].fraction = s.fraction
-        items[i].segments = s.segments
-        items[i].etag = s.etag
-        items[i].supportsRanges = s.supportsRanges
+    private static func apply(_ s: JobSnapshot, to item: inout DownloadItem) {
+        item.received = s.received
+        item.total = s.total
+        item.fraction = s.fraction
+        item.segments = s.segments
+        item.etag = s.etag
+        item.supportsRanges = s.supportsRanges
     }
 
     private func pump() {
@@ -153,15 +189,16 @@ public final class DownloadManager: ObservableObject {
             items[i].filename = name
             items[i].nameIsProvisional = false
         case .progress(let s):
-            apply(s, to: i)
+            pending[id] = s
             var list = samples[id] ?? []
             let now = Date()
             list.append((now, s.received))
             list.removeAll { now.timeIntervalSince($0.time) > 3 }
             samples[id] = list
-            if let first = list.first, now.timeIntervalSince(first.time) > 0.3 {
-                speeds[id] = max(0, Double(s.received - first.bytes) / now.timeIntervalSince(first.time))
-            }
+            guard now.timeIntervalSince(lastFlush) >= (displaying ? 0.45 : 5) else { return }
+            flush()
+            save(after: 5)
+            return
         case .isStream(let kind):
             halt(id)
             items[i].kind = kind
@@ -180,6 +217,7 @@ public final class DownloadManager: ObservableObject {
             onFinish?(items[i])
             pump()
         case .failed(let message):
+            flush()
             end(id)
             items[i].state = .failed
             items[i].error = message
@@ -188,14 +226,18 @@ public final class DownloadManager: ObservableObject {
         save()
     }
 
-    private func end(_ id: UUID) { jobs[id] = nil; speeds[id] = nil; samples[id] = nil }
+    private func end(_ id: UUID) { jobs[id] = nil; speeds[id] = nil; samples[id] = nil; pending[id] = nil }
 
     // MARK: Persistence
 
-    private func save() {
-        guard !saveScheduled else { return }
-        saveScheduled = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { MainActor.assumeIsolated { self.saveScheduled = false; self.writeNow() } }
+    /// Progress alone can wait a few seconds: after a crash, a download only repeats what wasn't saved.
+    private func save(after delay: TimeInterval = 1) {
+        let due = Date().addingTimeInterval(delay)
+        guard saveDue.map({ due < $0 }) ?? true else { return }
+        saveDue = due
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            MainActor.assumeIsolated { if self.saveDue == due { self.saveDue = nil; self.writeNow() } }
+        }
     }
 
     private func writeNow() {

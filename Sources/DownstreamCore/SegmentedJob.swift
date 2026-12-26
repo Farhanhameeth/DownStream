@@ -78,7 +78,7 @@ final class SegmentedJob: NSObject, Job, URLSessionDataDelegate {
             fd = open(part.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
             guard fd >= 0 else { return fail("Can't write to \(item.folder.path): \(String(cString: strerror(errno)))") }
             let t = DispatchSource.makeTimerSource(queue: queue)
-            t.schedule(deadline: .now() + 0.25, repeating: 0.25)
+            t.schedule(deadline: .now() + 0.25, repeating: 0.5, leeway: .milliseconds(100))
             t.setEventHandler { [weak self] in guard let self, !self.stopped else { return }; self.emit(.progress(self.snapshot())) }
             t.resume()
             timer = t

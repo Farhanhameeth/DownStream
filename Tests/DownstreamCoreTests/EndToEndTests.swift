@@ -55,7 +55,9 @@ final class EndToEndTests: XCTestCase {
         manager.preferences.connections = 2
         let id = try add("/big.bin")
         while item(id).received < 4 << 20 { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertTrue(manager.isKeepingAwake)
         manager.pause(id)
+        XCTAssertFalse(manager.isKeepingAwake)
         let before = item(id).received
         XCTAssertEqual(item(id).state, .paused)
         XCTAssertLessThan(before, 24 << 20)
@@ -70,6 +72,20 @@ final class EndToEndTests: XCTestCase {
     }
 
     /// Uses scripts/fake-yt-dlp, which speaks yt-dlp's output format without touching the internet.
+    func testHiddenWindow() async throws {
+        manager.displaying = false
+        manager.preferences.connections = 2
+        let id = try add("/big.bin")
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertTrue(manager.isKeepingAwake)
+        manager.pause(id)   // exact progress is recorded even though little was published
+        XCTAssertGreaterThan(item(id).received, 0)
+        manager.resume(id)
+        try await settle(id)
+        XCTAssertEqual(try digest(id), hash(expected))
+        XCTAssertFalse(manager.isKeepingAwake, "the Mac may sleep again")
+    }
+
     func testPages() async throws {
         let info = try await manager.inspect(AddRequest(url: URL(string: "https://www.youtube.com/watch?v=ok")!))
         XCTAssertEqual(info.variants.map(\.label), ["1080p", "720p", "Audio only"])

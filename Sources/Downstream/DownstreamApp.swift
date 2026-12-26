@@ -2,6 +2,9 @@ import SwiftUI
 import UserNotifications
 import DownstreamCore
 
+/// A page on the website, so the ways to give can change without a new version of the app.
+let supportPage = URL(string: "https://farhanhameeth.tech/support/")!
+
 @main
 struct DownstreamApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
@@ -16,6 +19,7 @@ struct DownstreamApp: App {
         }
         .defaultSize(width: 980, height: 600)
         .commands {
+            CommandGroup(after: .appInfo) { Link("Support Downstream…", destination: supportPage) }
             CommandGroup(replacing: .newItem) {
                 Button("Add Link…") { delegate.status.showingAdd = true }.keyboardShortcut("n")
             }
@@ -71,6 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         server.start()
         self.server = server
 
+        for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.willCloseNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(windowsChanged), name: name, object: nil)
+        }
+
         installExtension()
         tools.removeOldVersions()
         if ProcessInfo.processInfo.environment["DOWNSTREAM_YTDLP"] == nil { Task { await tools.prepare() } }
@@ -99,6 +107,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let copy = supportFolder.appendingPathComponent("extension")
         try? FileManager.default.removeItem(at: copy)
         do { try FileManager.default.copyItem(at: source, to: copy); status.extensionFolder = copy } catch { status.extensionFolder = source }
+    }
+
+    @objc private func windowsChanged() {
+        // A closing window still counts as visible until the current event is over.
+        DispatchQueue.main.async { [manager] in
+            manager.displaying = NSApp.windows.contains { $0.isVisible && $0.canBecomeMain && $0.occlusionState.contains(.visible) }
+        }
     }
 
     // Keep listening for the browser while the window is closed.

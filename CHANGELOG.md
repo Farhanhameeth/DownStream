@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Your Mac stays awake while something is downloading, and can sleep as usual afterwards. The display can still turn off
+- Less work while downloading, especially when the window is hidden or closed
+- A Support Downstream link, for anyone who wants to help
+
 ## 1.1.0
 
 - Nothing extra to install: ffmpeg is built in, and yt-dlp is set up and updated automatically
