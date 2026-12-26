@@ -93,6 +93,7 @@ struct ToolStatus: View {
 
 struct SettingsView: View {
     @EnvironmentObject var manager: DownloadManager
+    @EnvironmentObject var updates: Updates
     var body: some View {
         Form {
             LabeledContent("Save to") {
@@ -108,6 +109,7 @@ struct SettingsView: View {
             Stepper("Connections per download: \(manager.preferences.connections)", value: $manager.preferences.connections, in: 1...16)
             Stepper("Downloads at the same time: \(manager.preferences.maxActive)", value: $manager.preferences.maxActive, in: 1...10)
             Text("New settings apply to downloads you start from now on.").font(.caption).foregroundStyle(.secondary)
+            Toggle("Check for new versions of Downstream every day", isOn: updates.automatic)
         }
         .formStyle(.grouped).frame(width: 480)
     }

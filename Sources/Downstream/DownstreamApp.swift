@@ -19,7 +19,10 @@ struct DownstreamApp: App {
         }
         .defaultSize(width: 980, height: 600)
         .commands {
-            CommandGroup(after: .appInfo) { Link("Support Downstream…", destination: supportPage) }
+            CommandGroup(after: .appInfo) {
+                CheckForUpdates(updates: delegate.updates)
+                Link("Support Downstream…", destination: supportPage)
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Add Link…") { delegate.status.showingAdd = true }.keyboardShortcut("n")
             }
@@ -32,8 +35,13 @@ struct DownstreamApp: App {
                 Button("Set Up Browser Extension…") { delegate.status.showingSetup = true }
             }
         }
-        Settings { SettingsView().environmentObject(delegate.manager) }
+        Settings { SettingsView().environmentObject(delegate.manager).environmentObject(delegate.updates) }
     }
+}
+
+private struct CheckForUpdates: View {
+    @ObservedObject var updates: Updates
+    var body: some View { Button("Check for Updates…") { updates.check() }.disabled(!updates.canCheck) }
 }
 
 @MainActor
@@ -49,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     let manager: DownloadManager
     let status = AppStatus()
     let tools: ToolInstaller
+    let updates: Updates
     private var server: LocalServer?
     private let supportFolder: URL
 
@@ -65,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                                       defaultDownloads: fm.urls(for: .downloadsDirectory, in: .userDomainMask)[0])
         }
         tools = ToolInstaller(supportFolder: supportFolder)
+        updates = Updates(manager: manager, supportFolder: supportFolder)
         super.init()
     }
 
@@ -80,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
 
         installExtension()
+        updates.resumeInterrupted()
         tools.removeOldVersions()
         if ProcessInfo.processInfo.environment["DOWNSTREAM_YTDLP"] == nil { Task { await tools.prepare() } }
 

@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
+- Downstream now tells you when there's a new version, and installs it for you. Unfinished downloads carry on afterwards
+- A daily check you can turn off in Settings
 - Two downloads with the same name can now finish at the same moment
 
 ## 1.1.1

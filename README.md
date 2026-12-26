@@ -25,6 +25,8 @@ A fast download manager for macOS, with a browser extension that finds the video
 3. Follow the setup window to add the browser extension.
 That's all. ffmpeg is built in, and the first time it opens, Downstream downloads [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [Deno](https://deno.com) from their official GitHub releases (about 100 MB). They cover sites that use their own video format, and yt-dlp is kept up to date automatically. Ordinary downloads work straight away.
 
+From 1.2.0 on, Downstream tells you when there's a new version and installs it for you. On an older version, download the latest one and drag it over the old app.
+
 ## Limits
 
 - DRM-protected video isn't supported, and won't be.
@@ -35,7 +37,7 @@ Download only what you own or have permission to save, and follow the terms of t
 
 ## Privacy
 
-There is no account, analytics or server. The only thing the app fetches for itself is the video support described above, checked against its published checksums. The app listens on `127.0.0.1:41537` and answers only its own extension. Cookies for a video's host are sent to the app so that signed-in downloads work. They go back only to that host, stay in memory, and are never saved. Private windows never share cookies.
+There is no account, analytics or server. The app fetches two things for itself: the video support described above, checked against its published checksums, and a daily check of this repository for a new version, which you can turn off in Settings. The check sends nothing about you or your downloads. The app listens on `127.0.0.1:41537` and answers only its own extension. Cookies for a video's host are sent to the app so that signed-in downloads work. They go back only to that host, stay in memory, and are never saved. Private windows never share cookies.
 
 ## Build it yourself
 
@@ -47,6 +49,7 @@ scripts/dmg.sh                  # dist/Downstream-<version>.dmg
 swift test                      # unit tests
 scripts/e2e.sh                  # real downloads from a deliberately awkward local server
 node scripts/browser-test.mjs   # the extension in a throwaway Chrome profile
+scripts/update-test.sh          # a real update, and a tampered one, on a copy of the app
 ```
 
 | Folder | What's in it |
@@ -56,7 +59,7 @@ node scripts/browser-test.mjs   # the extension in a throwaway Chrome profile
 | `extension` | Browser extension (Manifest V3) |
 | `scripts` | Build, packaging and test tools |
 
-To release, update `VERSION` and `CHANGELOG.md`, then push a matching tag such as `v1.0.0`.
+To release, update `VERSION` and `CHANGELOG.md`, then push a matching tag such as `v1.0.0`. When GitHub has published it, run `scripts/publish-update.sh` and push `appcast.xml`, which is what offers it to existing users. Updates are signed with a key that stays in the maintainer's Keychain, and the app refuses anything else.
 
 ## Support
 
@@ -64,4 +67,4 @@ Downstream is free. If it's useful to you, there are [a few ways to help](https:
 
 ## Licence
 
-[MIT](LICENSE) © Farhan Hameeth. The app includes [FFmpeg](https://ffmpeg.org), built from unmodified source by `scripts/ffmpeg.sh` under the LGPL 2.1; the source is attached to each release. yt-dlp and Deno are separate projects with their own licences.
+[MIT](LICENSE) © Farhan Hameeth. The app includes [FFmpeg](https://ffmpeg.org), built from unmodified source by `scripts/ffmpeg.sh` under the LGPL 2.1; the source is attached to each release. Updates use [Sparkle](https://sparkle-project.org), under its own permissive licence. yt-dlp and Deno are separate projects with their own licences.

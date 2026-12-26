@@ -14,3 +14,4 @@ jobs:
       - run: scripts/ffmpeg.sh
       - run: scripts/e2e.sh
       - run: scripts/build.sh
+      - run: scripts/update-test.sh
