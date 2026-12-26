@@ -136,8 +136,7 @@ class AsyncJob: Job {
     func save(_ temporary: URL, extension ext: String) throws -> URL {
         var stem = item.filename
         if Files.looksLikeExtension((stem as NSString).pathExtension) { stem = (stem as NSString).deletingPathExtension }
-        let destination = Files.uniqueURL(folder: item.folder, name: Files.sanitize(stem + "." + ext))
-        try FileManager.default.moveItem(at: temporary, to: destination)
+        let destination = try Files.place(temporary, in: item.folder, name: Files.sanitize(stem + "." + ext))
         Files.removePartials(item)
         return destination
     }

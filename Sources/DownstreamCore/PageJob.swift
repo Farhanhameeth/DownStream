@@ -151,8 +151,7 @@ final class PageJob: AsyncJob {
         guard outcome.status == 0, let result else { throw DownloadError(PageVideo.explain(outcome.errors)) }
         let file = URL(fileURLWithPath: result)
         guard file.standardizedFileURL.path.hasPrefix(work.standardizedFileURL.path + "/") else { throw DownloadError("Couldn't save the finished file.") }
-        let destination = Files.uniqueURL(folder: item.folder, name: Files.sanitize(file.lastPathComponent))
-        try FileManager.default.moveItem(at: file, to: destination)
+        let destination = try Files.place(file, in: item.folder, name: Files.sanitize(file.lastPathComponent))
         Files.removePartials(item)
         return destination
     }

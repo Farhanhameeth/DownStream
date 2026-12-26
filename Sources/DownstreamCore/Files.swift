@@ -28,6 +28,17 @@ public enum Files {
         return candidate
     }
 
+    private static let naming = NSLock()
+
+    /// Moves a finished download into place. Choosing the name and moving happen as one step,
+    /// so two downloads with the same name can finish together.
+    static func place(_ file: URL, in folder: URL, name: String) throws -> URL {
+        naming.lock(); defer { naming.unlock() }
+        let destination = uniqueURL(folder: folder, name: name)
+        try FileManager.default.moveItem(at: file, to: destination)
+        return destination
+    }
+
     static let mimeExtensions: [String: String] = [
         "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov", "video/x-matroska": "mkv",
         "video/x-flv": "flv", "video/ogg": "ogv", "video/mp2t": "ts", "video/x-m4v": "m4v",

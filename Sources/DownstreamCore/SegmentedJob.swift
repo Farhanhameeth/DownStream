@@ -181,11 +181,9 @@ final class SegmentedJob: NSObject, Job, URLSessionDataDelegate {
     private func complete() {
         fsync(fd)
         emit(.progress(snapshot()))
-        let destination = Files.uniqueURL(folder: item.folder, name: name)
         shutdown()
         do {
-            try FileManager.default.moveItem(at: Files.partURL(item), to: destination)
-            emit(.finished(destination))
+            emit(.finished(try Files.place(Files.partURL(item), in: item.folder, name: name)))
         } catch { emit(.failed("Couldn't save the finished file: \(error.localizedDescription)")) }
     }
 

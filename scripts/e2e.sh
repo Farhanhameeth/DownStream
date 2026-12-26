@@ -29,7 +29,7 @@ export DOWNSTREAM_TEST_SERVER="http://127.0.0.1:$PORT"
 swift build --build-tests 2>&1 | grep -E "error:" || true
 # The groups are independent, so run them side by side.
 pids=()
-for t in testFiles testPauseRelaunchResume testStreams testPages; do swift test --skip-build --filter "EndToEndTests/$t" > "$W/$t.log" 2>&1 & pids+=($!); done
+for t in $(sed -nE 's/^    func (test[A-Za-z]+)\(\).*/\1/p' Tests/DownstreamCoreTests/EndToEndTests.swift | grep -v testFreshInstall); do swift test --skip-build --filter "EndToEndTests/$t" > "$W/$t.log" 2>&1 & pids+=($!); done
 status=0; for p in "${pids[@]}"; do wait "$p" || status=1; done
 grep -hE "error:|passed \(|failed \(|took" "$W"/*.log || cat "$W"/*.log
 if [ $status != 0 ] && [ -n "${GITHUB_ACTIONS:-}" ]; then

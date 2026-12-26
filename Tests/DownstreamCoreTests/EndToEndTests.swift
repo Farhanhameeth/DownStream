@@ -71,7 +71,6 @@ final class EndToEndTests: XCTestCase {
         XCTAssertEqual(try digest(id), hash(expected))
     }
 
-    /// Uses scripts/fake-yt-dlp, which speaks yt-dlp's output format without touching the internet.
     func testHiddenWindow() async throws {
         manager.displaying = false
         manager.preferences.connections = 2
@@ -86,6 +85,7 @@ final class EndToEndTests: XCTestCase {
         XCTAssertFalse(manager.isKeepingAwake, "the Mac may sleep again")
     }
 
+    /// Uses scripts/fake-yt-dlp, which speaks yt-dlp's output format without touching the internet.
     func testPages() async throws {
         let info = try await manager.inspect(AddRequest(url: URL(string: "https://www.youtube.com/watch?v=ok")!))
         XCTAssertEqual(info.variants.map(\.label), ["1080p", "720p", "Audio only"])
@@ -95,7 +95,8 @@ final class EndToEndTests: XCTestCase {
         while item(paused).received == 0 { try await Task.sleep(nanoseconds: 50_000_000) }
         manager.pause(paused)
         for id in [good, drm, viaHTML] { try await settle(id) }
-        XCTAssertEqual(item(good).filename, "A clip | with pipe.mp4".replacingOccurrences(of: " |", with: ""), item(good).error ?? "")
+        // Both have the same title and either may finish first.
+        XCTAssertEqual(Set([good, viaHTML].map { item($0).filename }), ["A clip with pipe.mp4", "A clip with pipe (1).mp4"], item(good).error ?? "")
         XCTAssertTrue(item(drm).error!.contains("DRM")); XCTAssertEqual(item(viaHTML).state, .finished, item(viaHTML).error ?? "")
         XCTAssertEqual(item(paused).state, .paused)
         manager.resume(paused); try await settle(paused); XCTAssertEqual(item(paused).state, .finished, item(paused).error ?? "")

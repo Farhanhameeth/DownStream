@@ -14,6 +14,18 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Files.resolveName(current: "v", provisional: true, suggested: "real.zip", disposition: true, mime: nil, url: u), "real.zip")
     }
 
+    func testSameNameFinishingTogether() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ds-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let parts = (0..<40).map { folder.appendingPathComponent(".part\($0)") }
+        for p in parts { try Data(p.lastPathComponent.utf8).write(to: p) }
+        DispatchQueue.concurrentPerform(iterations: parts.count) { _ = try? Files.place(parts[$0], in: folder, name: "clip.mp4") }
+        let saved = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        XCTAssertEqual(saved.filter { $0.lastPathComponent.hasPrefix("clip") }.count, 40)
+        XCTAssertEqual(Set(try saved.map { try Data(contentsOf: $0) }).count, 40)
+    }
+
     func testMaster() throws {
         let text = """
         #EXTM3U

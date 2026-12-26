@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Two downloads with the same name can now finish at the same moment
+
 ## 1.1.1
 
 - Your Mac stays awake while something is downloading, and can sleep as usual afterwards. The display can still turn off
